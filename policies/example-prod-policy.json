@@ -1,0 +1,42 @@
+{
+  "version": "1.0",
+  "defaultAction": "deny",
+  "redactResponses": true,
+  "allowedNonToolRpcs": [
+    "initialize",
+    "notifications/initialized",
+    "ping",
+    "tools/list",
+    "resources/list"
+  ],
+  "blockedArgPatterns": [
+    "(?i)\\b(DROP\\s+TABLE|TRUNCATE\\s+TABLE|DELETE\\s+FROM\\s+\\w+\\s*;)\\b",
+    "(?i)(rm\\s+-rf|;\\s*sh\\b|\\|\\s*bash\\b)"
+  ],
+  "rules": [
+    {
+      "id": "sre-readonly-observability",
+      "principalPrefix": "spiffe://prod.internal/ns/ai-agents/sa/sre-bot",
+      "tools": ["k8s.get_*", "k8s.describe_*", "otel.query_*", "finops.xray_*"],
+      "riskTier": "read_only",
+      "requireApproval": false,
+      "description": "Allow read-only cluster and observability inspection for attested SRE agents."
+    },
+    {
+      "id": "sre-mutating-with-approval",
+      "principalPrefix": "spiffe://prod.internal/ns/ai-agents/sa/sre-bot",
+      "tools": ["k8s.scale_deployment", "k8s.rollback_rollout"],
+      "riskTier": "mutating",
+      "requireApproval": true,
+      "description": "Require time-bounded HMAC human approval token before mutating workload state."
+    },
+    {
+      "id": "deny-destructive-deletes",
+      "principalPrefix": "spiffe://prod.internal/",
+      "tools": ["k8s.delete_*", "cloud.destroy_*"],
+      "riskTier": "blocked",
+      "requireApproval": false,
+      "description": "Hard-block destructive deletion tools across all agent principals."
+    }
+  ]
+}
